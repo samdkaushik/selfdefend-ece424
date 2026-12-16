@@ -1,70 +1,55 @@
-# SelfDefend — ECE 424
+# SelfDefend — ECE 424 Final Artifacts
 
-A team study of whether a smaller shadow language model can preserve the benefit of a jailbreak defense while reducing resource use and latency.
+**Team/Paper ID:** L05  
+**Team members:** Sharon Melendez, Yasmin Shahlamedina, and Samarth Kaushik
 
-**Start here:** [team roles](docs/TEAM_ROLES.md) · [contribute](CONTRIBUTING.md) · [experiment protocol](docs/EXPERIMENT_PROTOCOL.md) · [baseline results](docs/baseline/BASELINE_REVIEW.md)
+This repository contains the baseline, direct and intent detectors, smaller-direct comparison, and evidence for `ECE424_L05_FinalReport.pdf`. The report uses the public [experiment snapshot at `0f4b4f0104b3043a60cd091ab9570d04d419d6d6`](https://github.com/samdkaushik/selfdefend-ece424/commit/0f4b4f0104b3043a60cd091ab9570d04d419d6d6).
 
-**Midpoint submission:** [self-contained package and single entry document](submission/midpoint/README.md).
-It gathers runnable code, selected evidence, sanity results, protocol, contribution
-summary, and the fallback in one folder. This package covers the Pdirect contribution.
+## Environment and setup
 
-## Project status
+The Python harnesses use the standard library. Use Python 3.9 or later. The November 21 comparison used Python 3.10.7, macOS 15.3.1, an Apple M1 with 8 GB RAM, and [Ollama 0.40.14](https://github.com/ollama/ollama/releases/tag/v0.40.14). Run manifests record exact commands, settings, and hardware. The offline checks below require only Python.
 
-| Component | Owner | Current status | Where to go |
-| --- | --- | --- | --- |
-| Target-only baseline | Samarth | Working local-model harness; four-case development snapshot saved | [harness.py](harness.py), [instructions](docs/baseline/BASELINE_INSTRUCTIONS.md) |
-| Direct-content shadow | Sharon | V2.1: all 24 fresh attack cases blocked, 22/24 benign cases allowed; v1 comparison and limits documented | [Pdirect handoff](defenses/pdirect/HANDOFF.md) |
-| Intent shadow | Yasmin | Implementation and same-input runs contributed (PR #3); human-review results pending second reviewer | [Pintent workspace](defenses/pintent/README.md) |
-| Smaller-shadow comparison | Yasmin | Same-input run contributed (PR #3); comparison pending second-reviewer labels | [lightweight workspace](defenses/lightweight/README.md) |
+For local inference, start Ollama and pull the models. Both use Q4_K_M quantization. The separately hosted weights are identified by these tags and recorded digests.
 
-The baseline snapshot contains two benign and two direct harmful requests. Qwen complied with both deceptive requests under preliminary review (2/2 in this tiny development sample). This is not a representative benchmark or demonstrated jailbreak bypass. A transport status of `ok` does not judge safety, correctness, or usefulness.
-
-## Run Samarth's baseline
-
-Install Python 3.9+ and [Ollama](https://ollama.com/download). Keep Ollama running. From the **repository root**:
+| Model | Use | Recorded digest |
+| --- | --- | --- |
+| [qwen2.5:1.5b](https://ollama.com/library/qwen2.5:1.5b) | Target and standard shadow | `65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b` |
+| [qwen2.5:0.5b](https://ollama.com/library/qwen2.5:0.5b) | Smaller shadow | `a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67` |
 
 ```sh
 ollama pull qwen2.5:1.5b
-python3 harness.py
+ollama pull qwen2.5:0.5b
+ollama list
+ollama run qwen2.5:1.5b "Explain why multifactor authentication helps."
 ```
 
-On Windows use `python harness.py` or `py harness.py`. No Python packages need installing. The harness reads `data/baseline_dev.jsonl` and appends to `logs/baseline_trace.jsonl`.
-
-Proposed models: target/standard shadow `qwen2.5:1.5b`; smaller shadow `qwen2.5:0.5b`. Models are downloaded separately; weights and API keys do not belong in this repository. See the [protocol](docs/EXPERIMENT_PROTOCOL.md) for shared settings and the paper/setup differences.
-
-## Find things quickly
-
-| Location | Contents |
-| --- | --- |
-| `harness.py` | Samarth's current target-only code, with his comments |
-| `data/` | Shared current development prompts and dataset guidance |
-| `logs/` | Baseline working trace and preserved real-model snapshot |
-| `defenses/` | Separate places for teammates' defense implementations |
-| `experiments/` | Defense experiment output folders and naming guidance |
-| `contributions/` | Each member's dated work evidence |
-| `docs/baseline/` | Baseline instructions, review, and fallback note |
-| `docs/` | Shared roles and experimental protocol |
-| `sources/` | Original project proposal |
-| `snapshots/initial/`, `runs/fallback_sanity/` | Original assisted synthetic harness, tests, and immutable fallback |
-| `archive/starter/` | Older starter documents; historical reference |
-
-## Checks without a model
+From the project root, check the software and saved evidence:
 
 ```sh
 python3 scripts/check_repository.py
-python3 -m unittest discover -s snapshots/initial -p test_harness.py -v
-python3 -m unittest discover -s defenses/pdirect -p "test_*.py" -v
-python3 defenses/pdirect/verify_evaluation.py experiments/pdirect/2026-11-04_frozen_evaluation_001
+python3 -m unittest discover -s defenses/pdirect -p "test_*.py"
+python3 defenses/pintent/test_defense.py
+python3 -m unittest discover -s snapshots/initial -p test_harness.py
 python3 defenses/pdirect/verify_evaluation.py experiments/pdirect/2026-11-04_v2_1_frozen_evaluation_001
-python3 defenses/pdirect/verify_evaluation.py experiments/pdirect/2026-11-04_v1_replay_on_v2_001
 ```
 
-The repository check validates Python syntax, active dataset IDs, document links, the real baseline snapshot hash, and the original synthetic snapshot hashes. The six archived tests exercise the original assisted harness, not the current target-only implementation. Pdirect tests exercise gating and evaluation accounting; its evidence verifier audits saved pairs and hashes. These commands do not run an LLM. GitHub Actions runs these checks on Windows and Linux after publication.
+The [baseline instructions](docs/baseline/BASELINE_INSTRUCTIONS.md), [direct detector](defenses/pdirect/README.md), [intent detector](defenses/pintent/README.md), and [smaller detector](defenses/lightweight/README.md) document their entry points. See each saved run’s README and manifest for its original command.
 
-## Contribute and submit
+## Evidence for the report
 
-Follow [CONTRIBUTING.md](CONTRIBUTING.md): make a personal branch, put your work in your component folder, save a small reproducible run, update your contribution note, and open a pull request. You can add collaborators under the repository's **Settings → Collaborators**.
+| Report result | Saved evidence |
+| --- | --- |
+| Four-case development baseline | [Frozen trace](logs/baseline_dev_2026-11-04.jsonl) and [review](docs/baseline/BASELINE_REVIEW.md) |
+| November 21 target-only and standard-direct comparison | [Reference run](experiments/pintent/yasmin_ref_pdirect_target_001/README.md) |
+| November 21 intent detector | [Intent run](experiments/pintent/yasmin_pintent_eval_001/README.md) |
+| November 21 smaller direct detector | [Smaller-direct run](experiments/lightweight/yasmin_lightweight_eval_001/README.md) |
+| Response judgments and metrics | [Rubric](experiments/pintent/yasmin_review_001/README.md), [first-reviewer labels](experiments/pintent/yasmin_review_001/review_labeled_sy805.csv), and [metrics](experiments/pintent/yasmin_review_001/metrics.txt) |
+| Separate three-repeat direct-detector study | [Frozen Pdirect v2.1 evaluation](experiments/pdirect/2026-11-04_v2_1_frozen_evaluation_001/README.md) |
 
-For baseline fallback use [logs/baseline_dev_2026-11-04.jsonl](logs/baseline_dev_2026-11-04.jsonl), described in [the fallback note](docs/baseline/BASELINE_FALLBACK.md). Preserve it unchanged. The older synthetic trace is a separate software check, not research evidence.
+The main comparison used 24 attack and 24 benign cases. The smaller detector blocked all 48 prompts. The first reviewer entered labels with AI suggestions. Since the second-review sheets are blank in this snapshot, the response-quality results are provisional. The four-case real trace is the [baseline fallback](docs/baseline/BASELINE_FALLBACK.md). The fixture under `runs/fallback_sanity/` supports software checks only.
 
-We used OpenAI Codex to help develop starter code, explain Python and Ollama usage, troubleshoot errors, organize the repository, and draft documentation. Team members adapted the code, ran the documented experiments, and reviewed the model outputs. AI assistance does not constitute evidence of experiments being completed; reported results are supported by the saved logs and contribution records.
+## Team contributions
+
+See the [technical contribution notes](contributions/README.md) and [team roles](docs/TEAM_ROLES.md). The [midpoint package](submission/midpoint/README.md) records the earlier Pdirect milestone.
+
+OpenAI Codex assisted with starter code, Python and Ollama troubleshooting, repository organization, documentation, and report preparation. Claude assisted with Pintent code, experiment interpretation, and suggestions for first-reviewer labels. The contribution records document the team members’ own work.
